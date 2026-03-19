@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QCM – Recrutement & Entretien | Metalrun</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #f4f6f9;
+    color: #1a1a2e;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%);
+    color: white;
+    padding: 36px 24px 28px;
+    text-align: center;
+  }
+  .header .badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .header h1 { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+  .header p { font-size: 14px; opacity: 0.75; }
+
+  /* Progress bar */
+  .progress-bar-wrap {
+    background: #e2e8f0;
+    height: 6px;
+    width: 100%;
+  }
+  .progress-bar-fill {
+    height: 6px;
+    background: linear-gradient(90deg, #e94560, #f97316);
+    width: 0%;
+    transition: width 0.4s ease;
+    border-radius: 0 3px 3px 0;
+  }
+
+  /* Main container */
+  .container {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 32px 20px 60px;
+  }
+
+  /* Score summary */
+  .score-summary {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .score-pill {
+    background: white;
+    border-radius: 12px;
+    padding: 10px 20px;
+    font-size: 13px;
+    color: #555;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .score-pill strong { font-size: 20px; color: #1a1a2e; }
+
+  /* Question card */
+  .question-card {
+    background: white;
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    transition: box-shadow 0.2s;
+  }
+  .question-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+
+  .question-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .q-num {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: #1a1a2e;
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .q-theme {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #e94560;
+    font-weight: 600;
+  }
+
+  .question-text {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: #1a1a2e;
+    margin-bottom: 18px;
+  }
+
+  /* Options */
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 16px;
+    border: 2px solid #e8ecf0;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.18s;
+    font-size: 14px;
+    color: #333;
+    position: relative;
+    user-select: none;
+  }
+  .option:hover:not(.disabled) {
+    border-color: #1a1a2e;
+    background: #f8f9ff;
+  }
+  .option .letter {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: #f0f2f5;
+    color: #555;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.18s;
+  }
+  .option input[type="radio"] { display: none; }
+  .option.selected { border-color: #0f3460; background: #eef2fb; }
+  .option.selected .letter { background: #0f3460; color: white; }
+  .option.correct { border-color: #22c55e; background: #f0fdf4; }
+  .option.correct .letter { background: #22c55e; color: white; }
+  .option.wrong { border-color: #ef4444; background: #fef2f2; }
+  .option.wrong .letter { background: #ef4444; color: white; }
+  .option.disabled { cursor: default; pointer-events: none; }
+  .option.reveal-correct { border-color: #22c55e; background: #f0fdf4; }
+  .option.reveal-correct .letter { background: #22c55e; color: white; }
+
+  /* Feedback */
+  .feedback {
+    display: none;
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .feedback.correct-fb { background: #f0fdf4; border-left: 4px solid #22c55e; color: #15803d; }
+  .feedback.wrong-fb { background: #fef2f2; border-left: 4px solid #ef4444; color: #b91c1c; }
+  .feedback.show { display: block; }
+
+  /* Validate button */
+  .btn-validate {
+    display: block;
+    width: 100%;
+    margin-top: 18px;
+    padding: 13px;
+    background: #1a1a2e;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+    letter-spacing: 0.3px;
+  }
+  .btn-validate:hover { background: #0f3460; }
+  .btn-validate:disabled { background: #ccc; cursor: default; }
+
+  /* Final result */
+  .result-panel {
+    display: none;
+    background: white;
+    border-radius: 20px;
+    padding: 40px 32px;
+    text-align: center;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    margin-top: 12px;
+  }
+  .result-panel.show { display: block; }
+  .result-circle {
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    margin: 0 auto 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+    font-weight: 800;
+  }
+  .result-circle.good { background: #dcfce7; color: #16a34a; }
+  .result-circle.medium { background: #fef9c3; color: #ca8a04; }
+  .result-circle.low { background: #fee2e2; color: #dc2626; }
+  .result-panel h2 { font-size: 22px; margin-bottom: 8px; }
+  .result-panel p { font-size: 14px; color: #666; margin-bottom: 28px; }
+  .btn-retry {
+    display: inline-block;
+    padding: 12px 32px;
+    background: linear-gradient(135deg, #e94560, #f97316);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+  }
+  .btn-retry:hover { opacity: 0.9; }
+
+  /* Sticky submit all */
+  .sticky-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-top: 1px solid #e8ecf0;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    z-index: 100;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.07);
+  }
+  .progress-text { font-size: 13px; color: #666; }
+  .btn-submit-all {
+    padding: 11px 28px;
+    background: linear-gradient(135deg, #e94560, #f97316);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    white-space: nowrap;
+  }
+  .btn-submit-all:hover { opacity: 0.9; }
+  .btn-submit-all:disabled { background: #ccc; cursor: default; }
+
+  @media (max-width: 500px) {
+    .header h1 { font-size: 20px; }
+    .question-card { padding: 20px; }
+    .sticky-bar { flex-direction: column; }
+    .btn-submit-all { width: 100%; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="badge">Metalrun · Cours 4</div>
+  <h1>Recrutement &amp; Conduite d'entretien</h1>
+  <p>Testez vos connaissances sur le cours — 10 questions</p>
+</div>
+<div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar"></div></div>
+
+<div class="container">
+
+  <div class="score-summary">
+    <div class="score-pill">Répondues <strong id="countAnswered">0</strong>/10</div>
+    <div class="score-pill">Correctes <strong id="countCorrect" style="color:#22c55e">—</strong></div>
+    <div class="score-pill">Incorrectes <strong id="countWrong" style="color:#ef4444">—</strong></div>
+  </div>
+
+  <div id="quizContainer"></div>
+  <div class="result-panel" id="resultPanel">
+    <div class="result-circle" id="resultCircle"></div>
+    <h2 id="resultTitle"></h2>
+    <p id="resultMsg"></p>
+    <button class="btn-retry" onclick="resetQuiz()">🔄 Recommencer le QCM</button>
+  </div>
+
+</div>
+
+<div class="sticky-bar" id="stickyBar">
+  <span class="progress-text" id="progressText">0 question(s) répondue(s)</span>
+  <button class="btn-submit-all" id="btnSubmitAll" onclick="submitAll()" disabled>Valider toutes les réponses</button>
+</div>
+
+<script>
+const questions = [
+  {
+    theme: "Objectifs",
+    q: "Quel est l'un des objectifs principaux du recrutement selon le cours ?",
+    options: [
+      "Augmenter le chiffre d'affaires de l'entreprise directement",
+      "Attirer des candidats qualifiés et sélectionner le profil le plus adapté",
+      "Automatiser les processus de production",
+      "Réduire les dépenses en formation"
+    ],
+    correct: 1,
+    explanation: "Le recrutement vise notamment à attirer des candidats qualifiés, sélectionner le profil le plus adapté, contribuer à la performance globale et réduire les erreurs de recrutement."
+  },
+  {
+    theme: "Processus",
+    q: "Combien d'étapes clés composent le processus de recrutement présenté dans le cours ?",
+    options: ["4 étapes", "5 étapes", "7 étapes", "9 étapes"],
+    correct: 2,
+    explanation: "Le processus comprend 7 étapes : identification du besoin, définition du poste, recherche de candidats, sélection des candidatures, entretien, décision/proposition d'embauche, et intégration."
+  },
+  {
+    theme: "Identification du besoin",
+    q: "Dans le cas Metalrun, quelle est l'origine du besoin de recrutement ?",
+    options: [
+      "Un remplacement de salarié absent",
+      "Une réorganisation interne",
+      "La croissance de l'activité industrielle",
+      "La création d'un nouveau département"
+    ],
+    correct: 2,
+    explanation: "Le cours précise clairement : « Dans le cas METALRUN : croissance de l'activité industrielle. »"
+  },
+  {
+    theme: "Identification du besoin",
+    q: "Lequel de ces éléments N'EST PAS une source de besoin de recrutement citée dans le cours ?",
+    options: [
+      "La croissance de l'activité",
+      "Un remplacement de salarié",
+      "Un changement de direction générale",
+      "Une réorganisation interne"
+    ],
+    correct: 2,
+    explanation: "Les sources citées sont : croissance de l'activité, remplacement de salarié, création de poste et réorganisation interne. Un changement de direction n'est pas mentionné."
+  },
+  {
+    theme: "Définition du poste",
+    q: "Sur quoi repose principalement la définition du poste selon le cours ?",
+    options: [
+      "Le contrat de travail",
+      "La fiche de poste",
+      "Le règlement intérieur",
+      "La convention collective"
+    ],
+    correct: 1,
+    explanation: "Le cours indique que « la définition du poste repose sur la fiche de poste », qui précise les missions, responsabilités, compétences techniques et conditions de travail."
+  },
+  {
+    theme: "Compétences",
+    q: "Quel type de compétence correspond à la « maîtrise des procédés de soudage » chez Metalrun ?",
+    options: ["Savoir", "Savoir-être", "Savoir-faire", "Savoir-apprendre"],
+    correct: 2,
+    explanation: "Le cours distingue : Savoirs (connaissances théoriques), Savoir-faire (maîtrise des procédés, comme le soudage) et Savoir-être (rigueur, précision, travail en équipe)."
+  },
+  {
+    theme: "Compétences",
+    q: "Quelle qualité est classée comme « savoir-être » dans le profil du soudeur industriel ?",
+    options: [
+      "La connaissance des normes de soudage",
+      "La maîtrise du poste à souder",
+      "La rigueur et la précision",
+      "La lecture de plans techniques"
+    ],
+    correct: 2,
+    explanation: "Le cours cite rigueur, précision et travail en équipe comme savoir-être, par opposition aux connaissances techniques (savoirs) et à la maîtrise des procédés (savoir-faire)."
+  },
+  {
+    theme: "Onboarding",
+    q: "Laquelle de ces actions fait partie de l'onboarding décrit dans le cours ?",
+    options: [
+      "Négociation du salaire",
+      "Formation sécurité et accompagnement par un tuteur",
+      "Rédaction de la fiche de poste",
+      "Publication de l'offre d'emploi"
+    ],
+    correct: 1,
+    explanation: "L'intégration comprend : accueil, présentation de l'équipe, formation sécurité, accompagnement par un tuteur et suivi pendant la période d'essai."
+  },
+  {
+    theme: "Impact du recrutement",
+    q: "Parmi ces effets, lequel est cité comme impact d'un bon recrutement dans le cours ?",
+    options: [
+      "Une réduction du budget marketing",
+      "Une augmentation immédiate du CA",
+      "Une réduction du turnover",
+      "Une diminution des congés payés"
+    ],
+    correct: 2,
+    explanation: "Les impacts positifs cités sont : meilleure performance des équipes, meilleure adaptation aux besoins, amélioration du climat social et réduction du turnover."
+  },
+  {
+    theme: "Conclusion",
+    q: "Selon la conclusion du cours, qu'est-ce qu'une méthode structurée de recrutement permet de sécuriser ?",
+    options: [
+      "Les marges bénéficiaires de l'entreprise",
+      "Les compétences et la croissance de l'entreprise",
+      "Les données personnelles des candidats",
+      "Les relations avec les fournisseurs"
+    ],
+    correct: 1,
+    explanation: "La conclusion indique qu'« une méthode structurée permet d'attirer les bons talents, de sécuriser les compétences et de soutenir la croissance de l'entreprise »."
+  }
+];
+
+let answered = {};
+let validated = {};
+let submitted = false;
+
+function shuffle(arr) {
+  return [...arr].sort(() => Math.random() - 0.5);
+}
+
+function buildQuiz() {
+  const container = document.getElementById('quizContainer');
+  container.innerHTML = '';
+
+  questions.forEach((q, qi) => {
+    const letters = ['A', 'B', 'C', 'D'];
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.id = `card-${qi}`;
+
+    let optionsHTML = q.options.map((opt, oi) => `
+      <label class="option" id="opt-${qi}-${oi}" onclick="selectOption(${qi}, ${oi})">
+        <input type="radio" name="q${qi}" value="${oi}">
+        <span class="letter">${letters[oi]}</span>
+        <span>${opt}</span>
+      </label>
+    `).join('');
+
+    card.innerHTML = `
+      <div class="question-meta">
+        <div class="q-num">${qi + 1}</div>
+        <span class="q-theme">${q.theme}</span>
+      </div>
+      <div class="question-text">${q.q}</div>
+      <div class="options" id="opts-${qi}">${optionsHTML}</div>
+      <div class="feedback" id="fb-${qi}"></div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function selectOption(qi, oi) {
+  if (submitted) return;
+  // Clear previous selection
+  questions[qi].options.forEach((_, idx) => {
+    const el = document.getElementById(`opt-${qi}-${idx}`);
+    if (el) el.classList.remove('selected');
+  });
+  const el = document.getElementById(`opt-${qi}-${oi}`);
+  if (el) el.classList.add('selected');
+  answered[qi] = oi;
+  updateProgress();
+}
+
+function updateProgress() {
+  const count = Object.keys(answered).length;
+  document.getElementById('countAnswered').textContent = count;
+  document.getElementById('progressText').textContent = `${count} question(s) répondue(s)`;
+  document.getElementById('progressBar').style.width = (count / questions.length * 100) + '%';
+  document.getElementById('btnSubmitAll').disabled = count === 0;
+}
+
+function submitAll() {
+  if (submitted) return;
+  submitted = true;
+  document.getElementById('btnSubmitAll').disabled = true;
+  document.getElementById('stickyBar').style.display = 'none';
+
+  let correct = 0;
+  let wrong = 0;
+
+  questions.forEach((q, qi) => {
+    const userAnswer = answered[qi];
+    const isAnswered = userAnswer !== undefined;
+    const isCorrect = isAnswered && userAnswer === q.correct;
+
+    if (isCorrect) correct++;
+    else if (isAnswered) wrong++;
+
+    // Style all options
+    q.options.forEach((_, oi) => {
+      const el = document.getElementById(`opt-${qi}-${oi}`);
+      el.classList.add('disabled');
+      el.classList.remove('selected');
+      if (oi === q.correct) el.classList.add('reveal-correct');
+      if (isAnswered && oi === userAnswer && !isCorrect) el.classList.add('wrong');
+    });
+
+    // Show feedback
+    const fb = document.getElementById(`fb-${qi}`);
+    if (!isAnswered) {
+      fb.className = 'feedback wrong-fb show';
+      fb.innerHTML = `❌ Non répondue — La bonne réponse était : <strong>${['A','B','C','D'][q.correct]}. ${q.options[q.correct]}</strong><br><em>${q.explanation}</em>`;
+    } else if (isCorrect) {
+      fb.className = 'feedback correct-fb show';
+      fb.innerHTML = `✅ Bonne réponse ! <em>${q.explanation}</em>`;
+    } else {
+      fb.className = 'feedback wrong-fb show';
+      fb.innerHTML = `❌ Incorrect. La bonne réponse était : <strong>${['A','B','C','D'][q.correct]}. ${q.options[q.correct]}</strong><br><em>${q.explanation}</em>`;
+    }
+
+    // Scroll highlight
+    const card = document.getElementById(`card-${qi}`);
+    card.style.borderLeft = isCorrect ? '4px solid #22c55e' : '4px solid #ef4444';
+  });
+
+  document.getElementById('countCorrect').textContent = correct;
+  document.getElementById('countWrong').textContent = wrong;
+  document.getElementById('progressBar').style.width = '100%';
+
+  // Result panel
+  const pct = Math.round(correct / questions.length * 100);
+  const panel = document.getElementById('resultPanel');
+  const circle = document.getElementById('resultCircle');
+  circle.textContent = pct + '%';
+
+  if (pct >= 80) {
+    circle.className = 'result-circle good';
+    document.getElementById('resultTitle').textContent = '🎉 Excellent travail !';
+    document.getElementById('resultMsg').textContent = `Vous avez obtenu ${correct}/10. Vous maîtrisez bien le processus de recrutement Metalrun !`;
+  } else if (pct >= 50) {
+    circle.className = 'result-circle medium';
+    document.getElementById('resultTitle').textContent = '👍 Pas mal !';
+    document.getElementById('resultMsg').textContent = `Vous avez obtenu ${correct}/10. Relisez les parties sur la définition du poste et l'onboarding pour consolider vos acquis.`;
+  } else {
+    circle.className = 'result-circle low';
+    document.getElementById('resultTitle').textContent = '📚 À revoir';
+    document.getElementById('resultMsg').textContent = `Vous avez obtenu ${correct}/10. Nous vous recommandons de relire le cours en entier avant de retenter le QCM.`;
+  }
+
+  panel.classList.add('show');
+  setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'start' }), 200);
+}
+
+function resetQuiz() {
+  answered = {};
+  validated = {};
+  submitted = false;
+  document.getElementById('countCorrect').textContent = '—';
+  document.getElementById('countWrong').textContent = '—';
+  document.getElementById('countAnswered').textContent = '0';
+  document.getElementById('resultPanel').classList.remove('show');
+  document.getElementById('stickyBar').style.display = 'flex';
+  document.getElementById('btnSubmitAll').disabled = true;
+  document.getElementById('progressBar').style.width = '0%';
+  document.getElementById('progressText').textContent = '0 question(s) répondue(s)';
+  buildQuiz();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+buildQuiz();
+</script>
+</body>
+</html>
